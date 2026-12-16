@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>認識 Muse｜你的專屬 AI 代理 · 互動導覽</title>
+<meta name="description" content="聊天機器人給答案，Muse 交成品。用互動方式認識 Meta 的個人 AI 代理 Muse：原理、派工、資安、學習地圖。">
+<style>
+:root{
+  --bg:#03060f; --bg2:#070c1c; --panel:rgba(14,22,48,.62); --line:rgba(120,170,255,.18);
+  --cyan:#22d3ee; --blue:#3b82f6; --violet:#8b5cf6; --pink:#f472b6; --lime:#a3e635; --amber:#fbbf24; --red:#fb7185;
+  --text:#e8eefc; --mute:#8fa0c8;
+  --grad:linear-gradient(120deg,#22d3ee,#3b82f6 45%,#8b5cf6 80%,#f472b6);
+  --mono:Consolas,"SFMono-Regular","Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;line-height:1.7;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:
+  radial-gradient(900px 600px at 15% 10%,rgba(59,130,246,.16),transparent 60%),
+  radial-gradient(800px 600px at 90% 30%,rgba(139,92,246,.15),transparent 60%),
+  radial-gradient(900px 700px at 40% 100%,rgba(34,211,238,.10),transparent 60%),var(--bg)}
+#bg{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+.grid-floor{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(120,170,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,255,.05) 1px,transparent 1px);
+  background-size:56px 56px;mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 75%)}
+#cursor-glow{position:fixed;width:520px;height:520px;border-radius:50%;pointer-events:none;z-index:-1;left:0;top:0;
+  background:radial-gradient(circle,rgba(80,150,255,.14),transparent 65%);transform:translate(-50%,-50%);transition:opacity .3s}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+section{padding:110px 0;position:relative}
+.eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.22em;color:var(--cyan);text-transform:uppercase;display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.eyebrow::before{content:"";width:34px;height:1px;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+h2{font-size:clamp(30px,4.6vw,52px);line-height:1.2;font-weight:800;letter-spacing:.01em;margin-bottom:16px}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% auto;animation:shift 8s linear infinite}
+@keyframes shift{to{background-position:200% center}}
+.lead{color:var(--mute);font-size:clamp(16px,1.6vw,19px);max-width:760px}
+.glass{background:var(--panel);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);position:relative}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,rgba(34,211,238,.4),transparent 40%,transparent 60%,rgba(139,92,246,.4));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.7}
+.reveal{opacity:0;transform:translateY(34px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.d1{transition-delay:.08s}.d2{transition-delay:.16s}.d3{transition-delay:.24s}.d4{transition-delay:.32s}.d5{transition-delay:.4s}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:50;padding:14px 0;transition:.3s}
+nav.scrolled{background:rgba(3,6,15,.72);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between}
+.logo{font-weight:800;font-size:20px;letter-spacing:.04em;display:flex;align-items:center;gap:10px}
+.logo i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#7dd3fc 25%,#3b82f6 60%,#6d28d9);box-shadow:0 0 18px #3b82f6}
+nav ul{display:flex;gap:26px;list-style:none;font-size:15px}
+nav ul a{color:var(--mute);transition:.2s;position:relative;padding:4px 0}
+nav ul a:hover,nav ul a.on{color:#fff}
+nav ul a.on::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--grad);border-radius:2px}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--grad);z-index:60;box-shadow:0 0 12px var(--cyan)}
+@media(max-width:860px){nav ul{display:none}}
+
+/* HERO */
+#hero{min-height:100vh;display:flex;align-items:center;padding:120px 0 80px}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px;color:var(--cyan);border:1px solid rgba(34,211,238,.35);padding:7px 16px;border-radius:99px;background:rgba(34,211,238,.07);margin-bottom:26px}
+.badge b{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35;transform:scale(.7)}}
+h1{font-size:clamp(46px,8vw,104px);line-height:1.05;font-weight:900;letter-spacing:.02em;margin-bottom:22px}
+h1 .cn{display:block;font-size:.34em;font-weight:600;color:var(--mute);letter-spacing:.2em;margin-bottom:10px}
+.typed{font-family:var(--mono);font-size:clamp(16px,2vw,22px);color:#cfe0ff;min-height:2em;margin-bottom:32px}
+.typed::after{content:"▍";color:var(--cyan);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.cta{display:flex;gap:16px;flex-wrap:wrap}
+.btn{padding:15px 30px;border-radius:14px;font-weight:700;font-size:16px;transition:.25s;display:inline-flex;align-items:center;gap:10px;position:relative;overflow:hidden}
+.btn.primary{background:var(--grad);color:#04101f;box-shadow:0 0 30px rgba(59,130,246,.45)}
+.btn.primary:hover{transform:translateY(-3px);box-shadow:0 8px 44px rgba(34,211,238,.6)}
+.btn.ghost{border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.btn.ghost:hover{border-color:var(--cyan);box-shadow:0 0 24px rgba(34,211,238,.25);transform:translateY(-3px)}
+.stats{display:flex;gap:34px;margin-top:54px;flex-wrap:wrap}
+.stat b{display:block;font-size:40px;font-weight:800;font-family:var(--mono);background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:13px;color:var(--mute);letter-spacing:.1em}
+
+.orb-stage{position:relative;aspect-ratio:1;max-width:520px;margin:0 auto;width:100%}
+.orb{position:absolute;inset:23%;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#fff 0,#bae6fd 8%,#38bdf8 24%,#3b82f6 48%,#5b21b6 78%,#1e1b4b 100%);
+  box-shadow:0 0 80px 10px rgba(59,130,246,.55),0 0 200px 40px rgba(139,92,246,.35),inset -30px -30px 80px rgba(20,10,70,.7);
+  animation:float 6s ease-in-out infinite}
+.orb::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(255,255,255,.28),transparent 30%);animation:spin 7s linear infinite;mix-blend-mode:overlay}
+@keyframes float{50%{transform:translateY(-16px) scale(1.02)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(120,190,255,.35)}
+.ring.r1{inset:8%;animation:spin 22s linear infinite;border-style:dashed}
+.ring.r2{inset:-2%;border-color:rgba(139,92,246,.4);animation:spin 34s linear infinite reverse}
+.ring.r3{inset:16%;border-color:rgba(34,211,238,.3);transform:rotateX(70deg);animation:spin3 14s linear infinite}
+@keyframes spin3{to{transform:rotateX(70deg) rotate(360deg)}}
+.sat{position:absolute;top:0;left:0;width:100%;height:100%;animation:spin 26s linear infinite}
+.sat span{position:absolute;left:50%;top:-3%;transform:translateX(-50%);padding:6px 14px;border-radius:99px;font-size:14px;font-weight:700;
+  background:rgba(8,14,34,.85);border:1px solid var(--cyan);color:#d6f6ff;box-shadow:0 0 18px rgba(34,211,238,.4);white-space:nowrap}
+@keyframes counter{from{transform:translateX(-50%) rotate(0)}to{transform:translateX(-50%) rotate(-360deg)}}
+.sat span{animation:counter 26s linear infinite}
+.sat.s2 span{animation-delay:-6.5s}.sat.s3 span{animation-delay:-13s}.sat.s4 span{animation-delay:-19.5s}
+.sat span i{font-style:normal}
+.sat.s2{animation-duration:26s;animation-delay:-6.5s}.sat.s3{animation-delay:-13s}.sat.s4{animation-delay:-19.5s}
+.sat.s2 span{border-color:var(--violet);box-shadow:0 0 18px rgba(139,92,246,.5)}
+.sat.s3 span{border-color:var(--pink);box-shadow:0 0 18px rgba(244,114,182,.5)}
+.sat.s4 span{border-color:var(--lime);box-shadow:0 0 18px rgba(163,230,53,.4)}
+.scroll-hint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:12px;color:var(--mute);letter-spacing:.3em;text-align:center}
+.scroll-hint::after{content:"";display:block;width:1px;height:42px;margin:10px auto 0;background:linear-gradient(var(--cyan),transparent);animation:drop 2s infinite}
+@keyframes drop{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}.orb-stage{max-width:340px;order:-1}}
+
+/* marquee */
+.marquee{border-block:1px solid var(--line);overflow:hidden;padding:16px 0;background:rgba(10,16,38,.5)}
+.marquee div{display:flex;gap:56px;width:max-content;animation:mq 38s linear infinite;font-family:var(--mono);font-size:15px;color:var(--mute);letter-spacing:.12em}
+.marquee span::before{content:"◆";color:var(--cyan);margin-right:14px}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* COMPARE */
+.cmp{margin-top:50px;padding:34px}
+.toggle{display:flex;justify-content:center;margin-bottom:34px}
+.switch{display:flex;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:99px;padding:5px;position:relative}
+.switch button{padding:12px 30px;border-radius:99px;font-weight:700;position:relative;z-index:1;transition:.3s;color:var(--mute)}
+.switch button.on{color:#04101f}
+.switch .knob{position:absolute;top:5px;bottom:5px;border-radius:99px;background:var(--grad);transition:.4s cubic-bezier(.3,1.3,.5,1);box-shadow:0 0 22px rgba(59,130,246,.5)}
+.cmp-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.cmp-item{padding:20px 22px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid var(--line);transition:.45s}
+.cmp-item small{font-family:var(--mono);color:var(--cyan);font-size:12px;letter-spacing:.15em;display:block;margin-bottom:6px}
+.cmp-item p{font-size:17px;font-weight:600;transition:opacity .3s}
+.cmp[data-mode=chat] .cmp-item{filter:saturate(.3);opacity:.8}
+.cmp[data-mode=muse] .cmp-item{border-color:rgba(34,211,238,.45);box-shadow:0 0 24px rgba(34,211,238,.1)}
+.oneliner{margin-top:30px;text-align:center;font-size:clamp(20px,2.6vw,30px);font-weight:800}
+
+/* ARCH */
+.arch{margin-top:46px;display:grid;grid-template-columns:1.5fr 1fr;gap:22px}
+.arch-svg{padding:14px}
+svg text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+.node{cursor:pointer}
+.node rect,.node circle{transition:.3s}
+.node:hover rect,.node.sel rect,.node:hover circle,.node.sel circle{filter:drop-shadow(0 0 14px currentColor);stroke-width:3}
+.flow{stroke-dasharray:6 10;animation:dash 1.1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-32}}
+.info{padding:28px;display:flex;flex-direction:column;justify-content:center;min-height:300px}
+.info h3{font-size:26px;margin-bottom:10px}
+.info p{color:#c4d2f2}
+.info ul{margin-top:14px;padding-left:20px;color:var(--mute)}
+.info .tagline{font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--cyan);margin-bottom:8px}
+@media(max-width:900px){.arch{grid-template-columns:1fr}}
+
+/* BUILDER */
+.builder{margin-top:46px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.five{padding:26px}
+.row{margin-bottom:20px}
+.row:last-child{margin-bottom:0}
+.row .lab{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-weight:800}
+.row .lab em{font-style:normal;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--grad);color:#04101f;font-family:var(--mono);font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:14px;transition:.2s}
+.opt:hover{border-color:var(--cyan)}
+.opt.on{background:rgba(34,211,238,.16);border-color:var(--cyan);color:#fff;box-shadow:0 0 16px rgba(34,211,238,.25)}
+.term{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.term-bar{display:flex;align-items:center;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.25);font-family:var(--mono);font-size:12px;color:var(--mute)}
+.term-bar i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.term-bar i:nth-child(2){background:#febc2e}.term-bar i:nth-child(3){background:#28c840}
+.term-body{padding:24px;font-size:17px;line-height:1.9;flex:1;min-height:250px}
+.term-body .k{color:var(--cyan);font-family:var(--mono);font-size:13px}
+.term-body .miss{color:#55638a;border-bottom:1px dashed #38466b}
+.meter{padding:18px 24px;border-top:1px solid var(--line);display:flex;align-items:center;gap:16px}
+.bar{flex:1;height:10px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--grad);border-radius:9px;transition:width .6s cubic-bezier(.3,1.2,.5,1);box-shadow:0 0 14px var(--cyan)}
+.meter span{font-family:var(--mono);font-size:14px;min-width:150px;text-align:right}
+@media(max-width:900px){.builder{grid-template-columns:1fr}}
+
+/* SECURITY */
+.sec-grid{margin-top:46px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.tabs{display:flex;gap:10px;padding:18px 18px 0;flex-wrap:wrap}
+.tab{padding:10px 16px;border-radius:10px;font-weight:700;font-size:15px;color:var(--mute);border:1px solid transparent;transition:.2s}
+.tab.on{color:#fff;background:rgba(139,92,246,.18);border-color:rgba(139,92,246,.6)}
+.tab-body{padding:22px 26px 28px;min-height:300px}
+.tab-body h3{font-size:22px;margin-bottom:12px}
+.tab-body li{margin:8px 0 8px 20px;color:#c4d2f2}
+.tab-body li b{color:#fff}
+.card-sim{padding:26px;display:flex;flex-direction:column}
+.sim-head{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--mute);letter-spacing:.14em;margin-bottom:14px}
+.approve{border:1px solid rgba(251,191,36,.55);border-radius:16px;padding:20px;background:linear-gradient(160deg,rgba(251,191,36,.09),rgba(0,0,0,.2));box-shadow:0 0 30px rgba(251,191,36,.12);transition:.4s}
+.approve.out{opacity:0;transform:translateX(-40px) scale(.96)}
+.approve .ttl{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--amber);margin-bottom:12px}
+.approve dl{display:grid;grid-template-columns:78px 1fr;gap:6px 14px;font-size:15px}
+.approve dt{color:var(--mute);font-family:var(--mono);font-size:13px;padding-top:2px}
+.approve dd{font-weight:600}
+.task-line{margin-top:12px;font-size:14px;color:var(--mute);padding:10px 14px;border-radius:10px;background:rgba(0,0,0,.25)}
+.task-line b{color:var(--cyan)}
+.decide{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.decide button{padding:12px 6px;border-radius:12px;font-weight:700;font-size:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);transition:.2s}
+.decide button:hover{transform:translateY(-2px)}
+.decide .once:hover{border-color:var(--lime);box-shadow:0 0 18px rgba(163,230,53,.3)}
+.decide .always:hover{border-color:var(--amber);box-shadow:0 0 18px rgba(251,191,36,.3)}
+.decide .deny:hover{border-color:var(--red);box-shadow:0 0 18px rgba(251,113,133,.3)}
+.fb{margin-top:14px;padding:12px 16px;border-radius:12px;font-size:15px;display:none}
+.fb.ok{display:block;background:rgba(163,230,53,.1);border:1px solid rgba(163,230,53,.5)}
+.fb.no{display:block;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.5)}
+.next{margin-top:12px;align-self:flex-end;padding:9px 20px;border-radius:10px;background:var(--grad);color:#04101f;font-weight:800;display:none}
+.mantra{margin-top:24px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.mantra span{padding:9px 18px;border-radius:99px;border:1px solid rgba(34,211,238,.4);background:rgba(34,211,238,.07);font-weight:700}
+@media(max-width:900px){.sec-grid{grid-template-columns:1fr}}
+
+/* ROADMAP */
+.stage-label{margin:56px 0 18px;display:flex;align-items:center;gap:14px;font-weight:800;font-size:20px}
+.stage-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.stage-label small{font-family:var(--mono);color:var(--cyan);font-size:12px;letter-spacing:.2em}
+.eps{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:20px}
+.ep{padding:26px;transition:.35s;transform-style:preserve-3d;will-change:transform}
+.ep:hover{box-shadow:0 20px 60px rgba(30,60,160,.35)}
+.ep .no{font-family:var(--mono);font-size:54px;font-weight:900;line-height:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.9}
+.ep h3{font-size:21px;margin:10px 0 6px}
+.ep .scn{color:var(--cyan);font-size:14px;margin-bottom:10px}
+.ep p{color:#b9c8ea;font-size:15px}
+.ep .take{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);font-size:14px;color:var(--mute)}
+.ep .take b{color:var(--lime)}
+.links{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.pill{padding:8px 16px;border-radius:99px;font-size:14px;font-weight:700;border:1px solid var(--line);background:rgba(255,255,255,.05);transition:.2s;display:inline-flex;gap:8px;align-items:center}
+.pill:hover{border-color:var(--cyan);color:#fff;box-shadow:0 0 18px rgba(34,211,238,.3)}
+.pill.play{background:var(--grad);color:#04101f;border:0}
+.ex{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.ex .ep{padding:20px}
+.ex .ep .no{font-size:34px}
+.ex .ep h3{font-size:18px}
+
+/* PLANS */
+.plans{margin-top:46px;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px}
+.plan{padding:30px;transition:.3s}
+.plan:hover{transform:translateY(-8px)}
+.plan.hot{box-shadow:0 0 60px rgba(139,92,246,.3)}
+.plan .tag{font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--cyan)}
+.plan h3{font-size:30px;margin:6px 0}
+.plan .price{font-size:15px;color:var(--mute);margin-bottom:16px}
+.plan .price b{font-size:28px;color:#fff;font-family:var(--mono)}
+.plan ul{list-style:none;color:#c4d2f2;font-size:15px}
+.plan li{padding:7px 0;border-top:1px solid rgba(120,170,255,.1)}
+.plan li::before{content:"✦ ";color:var(--cyan)}
+.note{margin-top:26px;padding:18px 22px;border-left:3px solid var(--amber);background:rgba(251,191,36,.06);border-radius:0 12px 12px 0;color:#e7dcb8;font-size:15px}
+
+/* CAN DO */
+.can{margin-top:46px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.can .glass{padding:26px;transition:.3s}
+.can .glass:hover{transform:translateY(-6px)}
+.can .ic{font-size:40px;margin-bottom:10px;filter:drop-shadow(0 0 14px rgba(34,211,238,.6))}
+.can h3{font-size:20px;margin-bottom:8px}
+.can p{color:#b9c8ea;font-size:15px}
+
+footer{padding:60px 0 80px;border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-align:center}
+footer b{color:#fff}
+
+/* MODAL */
+#modal{position:fixed;inset:0;z-index:100;background:rgba(2,4,12,.88);backdrop-filter:blur(10px);display:none;place-items:center;padding:24px}
+#modal.open{display:grid}
+.mbox{width:min(1000px,100%);}
+.mbox video{width:100%;border-radius:16px;border:1px solid var(--cyan);box-shadow:0 0 70px rgba(34,211,238,.35);background:#000}
+.mtitle{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:700}
+.mclose{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);font-size:20px}
+.mclose:hover{border-color:var(--red);color:var(--red)}
+.mhint{margin-top:10px;font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<canvas id="bg"></canvas>
+<div class="grid-floor"></div>
+<div id="cursor-glow"></div>
+
+<nav id="nav"><div class="wrap">
+  <a href="#hero" class="logo"><i></i>認識 Muse</a>
+  <ul>
+    <li><a href="#diff">差在哪</a></li>
+    <li><a href="#how">運作原理</a></li>
+    <li><a href="#dispatch">派工</a></li>
+    <li><a href="#safe">資安</a></li>
+    <li><a href="#road">學習地圖</a></li>
+    <li><a href="#plan">方案</a></li>
+  </ul>
+</div></nav>
+
+<!-- HERO -->
+<section id="hero"><div class="wrap">
+  <div class="hero-grid">
+    <div>
+      <div class="badge"><b></b>2026-12-10 台灣正式上線</div>
+      <h1><span class="cn">認 識</span><span class="grad">Muse</span></h1>
+      <div class="typed" id="typed"></div>
+      <div class="cta">
+        <a href="#diff" class="btn primary">開始探索 ➜</a>
+        <a href="#road" class="btn ghost">▶ 看教學影片</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><b data-n="6">0</b><span>主線課程</span></div>
+        <div class="stat"><b data-n="9">0</b><span>延伸模組</span></div>
+        <div class="stat"><b data-n="21">0</b><span>支教學影片</span></div>
+        <div class="stat"><b data-n="8">0</b><span>份自學素材</span></div>
+      </div>
+    </div>
+    <div class="orb-stage">
+      <div class="ring r2"></div><div class="ring r1"></div><div class="ring r3"></div>
+      <div class="orb"></div>
+      <div class="sat"><span><i>🧠 記憶</i></span></div>
+      <div class="sat s2"><span><i>🎯 目標</i></span></div>
+      <div class="sat s3"><span><i>⏰ 排程</i></span></div>
+      <div class="sat s4"><span><i>🔑 連接器</i></span></div>
+    </div>
+  </div>
+</div>
+<div class="scroll-hint">SCROLL</div>
+</section>
+
+<div class="marquee"><div id="mq"></div></div>
+
+<!-- DIFF -->
+<section id="diff"><div class="wrap">
+  <div class="eyebrow reveal">01 · Concept</div>
+  <h2 class="reveal d1">聊天機器人給答案，<br><span class="grad">Muse 交成品</span></h2>
+  <p class="lead reveal d2">Muse 是 Meta 的個人 AI 代理：每位使用者都有一位專屬助理，跑在專屬的雲端電腦上，記得你、能實際做事、能在背景持續工作。拉動下面的開關，感受差異。</p>
+  <div class="glass cmp reveal d3" id="cmp" data-mode="muse">
+    <div class="toggle"><div class="switch" id="sw"><div class="knob"></div>
+      <button data-m="chat">💬 一般聊天機器人</button><button data-m="muse" class="on">🤖 Muse 個人代理</button></div></div>
+    <div class="cmp-body" id="cmpBody"></div>
+    <div class="oneliner" id="one"><span class="grad">你交代目標，它把多步驟工作做完</span></div>
+  </div>
+</div></section>
+
+<!-- HOW -->
+<section id="how"><div class="wrap">
+  <div class="eyebrow reveal">02 · Architecture</div>
+  <h2 class="reveal d1">為什麼<span class="grad">不用開機</span>，它也能工作？</h2>
+  <p class="lead reveal d2">因為它不跑在你的手機或電腦裡，而是在雲端一間「專屬辦公室」。你的裝置只是遙控器。點擊圖中的節點看看每個零件在做什麼。</p>
+  <div class="arch reveal d3">
+    <div class="glass arch-svg">
+      <svg viewBox="0 0 900 470" id="archSvg" width="100%">
+        <defs>
+          <linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        </defs>
+        <!-- lines -->
+        <path class="flow" d="M170 235 H300" stroke="#22d3ee" stroke-width="3" fill="none"/>
+        <path class="flow" d="M550 235 H640" stroke="#fbbf24" stroke-width="3" fill="none"/>
+        <path class="flow" d="M760 235 V140" stroke="#a3e635" stroke-width="3" fill="none" style="display:none"/>
+        <path class="flow" d="M700 190 L760 90" stroke="#a3e635" stroke-width="2" fill="none"/>
+        <path class="flow" d="M720 235 H800" stroke="#a3e635" stroke-width="2" fill="none"/>
+        <path class="flow" d="M700 280 L760 380" stroke="#a3e635" stroke-width="2" fill="none"/>
+        <!-- phone -->
+        <g class="node" data-k="phone" color="#22d3ee"><rect x="40" y="165" width="130" height="140" rx="22" fill="#08142e" stroke="#22d3ee" stroke-width="2"/>
+          <text x="105" y="225" text-anchor="middle" font-size="34">📱</text><text x="105" y="262" text-anchor="middle" fill="#cfeaff" font-size="18" font-weight="700">遙控器</text><text x="105" y="286" text-anchor="middle" fill="#6f86b8" font-size="13">手機／網頁</text></g>
+        <!-- cloud office -->
+        <g class="node sel" data-k="vm" color="#8b5cf6"><rect x="300" y="60" width="250" height="350" rx="26" fill="#0c0f2e" stroke="#8b5cf6" stroke-width="2.5" stroke-dasharray="14 8"/>
+          <text x="425" y="98" text-anchor="middle" fill="#c4b5fd" font-size="20" font-weight="800">☁ 雲端辦公室</text>
+          <rect x="330" y="120" width="190" height="60" rx="12" fill="#14183f" stroke="#3b82f6"/><text x="425" y="156" text-anchor="middle" fill="#dbe7ff" font-size="17">💻 專屬虛擬電腦</text>
+          <rect x="330" y="195" width="190" height="60" rx="12" fill="#14183f" stroke="#3b82f6"/><text x="425" y="231" text-anchor="middle" fill="#dbe7ff" font-size="17">🌐 自己的瀏覽器</text>
+          <rect x="330" y="270" width="190" height="60" rx="12" fill="#14183f" stroke="#3b82f6"/><text x="425" y="306" text-anchor="middle" fill="#dbe7ff" font-size="17">🧠 記憶 ‧ 檔案 ‧ 目標</text>
+          <rect x="330" y="345" width="190" height="45" rx="12" fill="#14183f" stroke="#3b82f6"/><text x="425" y="374" text-anchor="middle" fill="#dbe7ff" font-size="16">⏰ 排程 ‧ 背景任務</text></g>
+        <!-- sentinel -->
+        <g class="node" data-k="sentinel" color="#fbbf24"><rect x="640" y="190" width="120" height="90" rx="16" fill="#241a08" stroke="#fbbf24" stroke-width="2"/>
+          <text x="700" y="228" text-anchor="middle" font-size="28">🛡️</text><text x="700" y="255" text-anchor="middle" fill="#fde68a" font-size="16" font-weight="800">Sentinel</text><text x="700" y="272" text-anchor="middle" fill="#a58a3a" font-size="11">把關・等你點頭</text></g>
+        <!-- connectors -->
+        <g class="node" data-k="conn" color="#a3e635"><circle cx="800" cy="70" r="44" fill="#0e1f0c" stroke="#a3e635" stroke-width="2"/><text x="800" y="66" text-anchor="middle" font-size="22">✉️</text><text x="800" y="88" text-anchor="middle" fill="#d9f99d" font-size="12">Gmail</text></g>
+        <g class="node" data-k="conn" color="#a3e635"><circle cx="840" cy="235" r="44" fill="#0e1f0c" stroke="#a3e635" stroke-width="2"/><text x="840" y="231" text-anchor="middle" font-size="22">📅</text><text x="840" y="253" text-anchor="middle" fill="#d9f99d" font-size="12">日曆</text></g>
+        <g class="node" data-k="conn" color="#a3e635"><circle cx="800" cy="400" r="44" fill="#0e1f0c" stroke="#a3e635" stroke-width="2"/><text x="800" y="396" text-anchor="middle" font-size="22">📁</text><text x="800" y="418" text-anchor="middle" fill="#d9f99d" font-size="12">雲端硬碟</text></g>
+        <text x="450" y="448" text-anchor="middle" fill="#6f86b8" font-size="14">派工 ＝ 下訂單；做好了通知你回來驗收</text>
+      </svg>
+    </div>
+    <div class="glass info" id="info"></div>
+  </div>
+</div></section>
+
+<!-- CAN DO -->
+<section id="can"><div class="wrap">
+  <div class="eyebrow reveal">03 · Capabilities</div>
+  <h2 class="reveal d1">教師日常，<span class="grad">交給它跑腿</span></h2>
+  <div class="can">
+    <div class="glass reveal d1"><div class="ic">📚</div><h3>備課</h3><p>整理多份資料、課程大綱、講義重點，一路做到可編輯簡報與課程預告語音。</p></div>
+    <div class="glass reveal d2"><div class="ic">📬</div><h3>行政</h3><p>整理 email 與通知、排日曆、彙整收藏與素材、做報名與統計表。</p></div>
+    <div class="glass reveal d3"><div class="ic">🔎</div><h3>研究</h3><p>上網查證、對照來源、比價找選項——結帳最後由你自己來。</p></div>
+    <div class="glass reveal d4"><div class="ic">🎯</div><h3>長期協作</h3><p>追蹤目標、排程提醒、背景任務，主動替你準備下一步。</p></div>
+  </div>
+</div></section>
+
+<!-- DISPATCH -->
+<section id="dispatch"><div class="wrap">
+  <div class="eyebrow reveal">04 · Dispatch</div>
+  <h2 class="reveal d1">派工<span class="grad">五要素</span>：交代越清楚，成品越準</h2>
+  <p class="lead reveal d2">核心心法：交代清楚 → 派工 → 檢查成品 → 教它記住 → 下次更省力。點選每個要素的選項，看看一句派工指令怎麼長出來。</p>
+  <div class="builder reveal d3">
+    <div class="glass five" id="five"></div>
+    <div class="glass term">
+      <div class="term-bar"><i></i><i></i><i></i><span style="margin-left:10px">dispatch.muse ── 你的派工句</span></div>
+      <div class="term-body" id="out"></div>
+      <div class="meter"><div class="bar"><i id="barfill"></i></div><span id="meterTxt">0 / 5 要素</span></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- SAFE -->
+<section id="safe"><div class="wrap">
+  <div class="eyebrow reveal">05 · Security</div>
+  <h2 class="reveal d1">鑰匙<span class="grad">在你手上</span></h2>
+  <p class="lead reveal d2">Muse 的設計假設「代理可能被騙」，所以把權限把關放在代理之外。但沒有任何系統零風險——你的核准習慣是最後一道防線。</p>
+  <div class="sec-grid reveal d3">
+    <div class="glass">
+      <div class="tabs" id="tabs"></div>
+      <div class="tab-body" id="tabBody"></div>
+    </div>
+    <div class="glass card-sim" id="sim"></div>
+  </div>
+  <div class="mantra reveal"><span>誰</span><span>做什麼</span><span>哪個帳號</span><span>對象是誰</span><span>多久</span><span style="border-color:var(--lime);background:rgba(163,230,53,.08)">五個都對得上才放行</span></div>
+</div></section>
+
+<!-- ROAD -->
+<section id="road"><div class="wrap">
+  <div class="eyebrow reveal">06 · Learning Map</div>
+  <h2 class="reveal d1">三階段，<span class="grad">六集主線</span>＋九個延伸</h2>
+  <p class="lead reveal d2">每集都有簡報、教學影片與科普動畫。點「▶ 播放」直接在頁面看；</p>
+  <div id="eps"></div>
+  <div class="stage-label reveal"><small>EXTENSION</small>延伸學習 EX01–EX09</div>
+  <div class="ex" id="ex"></div>
+</div></section>
+
+<!-- PLAN -->
+<section id="plan"><div class="wrap">
+  <div class="eyebrow reveal">07 · Plans</div>
+  <h2 class="reveal d1">怎麼<span class="grad">開始用</span></h2>
+  <p class="lead reveal d2">入口：iOS／Android App（認明「Muse from Meta」）、網頁版 muse.ai、Mac 桌面 App、Chrome 擴充功能；Windows 用網頁版。僅供 18 歲以上。</p>
+  <div class="plans">
+    <div class="glass plan reveal d1"><div class="tag">FREE</div><h3>免費</h3><div class="price"><b>NT$0</b></div>
+      <ul><li>每週額度，每週重設</li><li>模型：Muse Spark</li><li>適合先試用、輕量任務</li></ul></div>
+    <div class="glass plan hot reveal d2"><div class="tag">POWER</div><h3>強力</h3><div class="price"><b>NT$530～650</b> / 月</div>
+      <ul><li>每週 5 億 Muse 符元</li><li>模型：Muse Wonder</li><li>網頁訂閱 NT$530、App 內購 NT$650</li></ul></div>
+    <div class="glass plan reveal d3"><div class="tag">MAXIMUM</div><h3>極致</h3><div class="price"><b>NT$2,700～3,300</b> / 月</div>
+      <ul><li>每週 30 億 Muse 符元</li><li>模型：Muse Wonder</li><li>長時間背景任務、多線並行</li></ul></div>
+  </div>
+  <div class="note reveal">⚠ 價格為 2026-12-10 實測、課程查核日 2026-12-12，方案與開放範圍變動快，一律以官方訂閱頁當下顯示為準。台灣目前不能直接付款、不能代打電話（美國限定功能）；刪掉 App 不等於取消訂閱。<br>🎁 邀請碼：新用戶註冊後 <b>48 小時內</b>兌換才有效，以兌換結果畫面為準。</div>
+</div></section>
+
+<footer><div class="wrap">
+  <p><b>認識 Muse 系列課</b> ‧ 教師版互動導覽</p>
+  <p style="margin-top:6px">課程內容查核日 2026-12-12 ‧ 本站為教學用途，與 Meta 官方無隸屬關係 ‧ 實際功能請以官方 App 與說明為準</p>
+</div></footer>
+
+<div id="modal"><div class="mbox"><div class="mtitle"><span id="mt"></span><button class="mclose" id="mc">✕</button></div>
+  <video id="mv" controls preload="none"></video>
+  <p class="mhint">影片較大，首次播放可能需要稍候載入。</p></div></div>
+
+<script>
+/* ---------- 背景粒子網路 ---------- */
+(()=>{
+  const c=document.getElementById('bg'),x=c.getContext('2d');let W,H,P=[],mx=-999,my=-999;
+  const rs=()=>{W=c.width=innerWidth;H=c.height=innerHeight;const n=Math.min(110,Math.floor(W*H/17000));
+    P=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:Math.random()*1.6+.6,h:Math.random()<.5?190:265}))};
+  addEventListener('resize',rs);rs();
+  addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;const g=document.getElementById('cursor-glow');g.style.left=mx+'px';g.style.top=my+'px'});
+  (function loop(){x.clearRect(0,0,W,H);
+    for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+      const dx=p.x-mx,dy=p.y-my,d=Math.hypot(dx,dy);if(d<140){p.x+=dx/d*1.2;p.y+=dy/d*1.2}
+      x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fillStyle=`hsla(${p.h},90%,70%,.85)`;x.fill()}
+    for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d<130){x.strokeStyle=`hsla(215,90%,65%,${(1-d/130)*.28})`;x.lineWidth=1;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}}
+    for(const p of P){const d=Math.hypot(p.x-mx,p.y-my);if(d<170){x.strokeStyle=`rgba(34,211,238,${(1-d/170)*.6})`;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(mx,my);x.stroke()}}
+    requestAnimationFrame(loop)})();
+})();
+
+/* ---------- nav / progress / reveal ---------- */
+const nav=document.getElementById('nav'),prog=document.getElementById('progress');
+addEventListener('scroll',()=>{nav.classList.toggle('scrolled',scrollY>30);
+  prog.style.width=(scrollY/(document.body.scrollHeight-innerHeight)*100)+'%';
+  let cur='';document.querySelectorAll('section[id]').forEach(s=>{if(s.getBoundingClientRect().top<innerHeight*.4)cur=s.id});
+  document.querySelectorAll('nav ul a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur))},{passive:true});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+const observeAll=()=>document.querySelectorAll('.reveal:not(.in)').forEach(el=>io.observe(el));
+
+/* ---------- hero typing & counters ---------- */
+(()=>{const lines=['> 你的專屬 AI 代理，不只回答，還會做事。','> 關掉 App，它在雲端繼續工作。','> 做完交成品，你來驗收、你來放行。'];
+  const el=document.getElementById('typed');let li=0,ci=0,del=false;
+  (function t(){const s=lines[li];el.textContent=s.slice(0,ci);
+    if(!del&&ci===s.length){del=true;return setTimeout(t,1900)}
+    if(del&&ci===0){del=false;li=(li+1)%lines.length}
+    ci+=del?-2:1;setTimeout(t,del?22:55)})();
+  document.querySelectorAll('[data-n]').forEach(el=>{const n=+el.dataset.n;let v=0;const st=setInterval(()=>{v++;el.textContent=v;if(v>=n)clearInterval(st)},1000/ n*0.9+30)});
+})();
+document.getElementById('mq').innerHTML=(()=>{const a=['PERSONAL AI AGENT','專屬雲端電腦','長期記憶','目標追蹤','背景任務','核准卡把關','派工 ‧ 驗收 ‧ 記憶','2026.12.10 台灣上線','聊天機器人給答案 ‧ Muse 交成品'];
+  const h=a.map(t=>`<span>${t}</span>`).join('');return h+h})();
+
+/* ---------- compare ---------- */
+(()=>{
+  const rows=[['定位','回答問題、生成文字／圖片','接受目標，實際把多步驟工作做完'],
+    ['執行方式','你問一句、它答一句','在專屬雲端電腦＋瀏覽器開網站、填表、整理檔案'],
+    ['持續性','關掉視窗就停','關閉 App 後在背景繼續，好了通知你'],
+    ['記憶','以單次對話為主','累積對你的認識、偏好、目標，跨聊天室延續'],
+    ['連接帳號','多半不能動你的帳號','經你授權連接 email、日曆、雲端硬碟、社群'],
+    ['把關方式','你自己判斷答案對錯','寄出、購買等難復原動作先跳核准卡等你點頭'],
+    ['成品','一段回答','可編輯文件、簡報、表格、網頁、整理好的清單']];
+  const body=document.getElementById('cmpBody'),cmp=document.getElementById('cmp'),sw=document.getElementById('sw'),knob=sw.querySelector('.knob'),one=document.getElementById('one');
+  const btns=sw.querySelectorAll('button');
+  function set(m){cmp.dataset.mode=m;btns.forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+    const b=sw.querySelector(`button[data-m=${m}]`);knob.style.left=b.offsetLeft+'px';knob.style.width=b.offsetWidth+'px';
+    body.innerHTML=rows.map(r=>`<div class="cmp-item"><small>${r[0]}</small><p>${r[m==='chat'?1:2]}</p></div>`).join('');
+    one.innerHTML=m==='chat'?'<span style="color:var(--mute)">你問一句，它答一句。</span>':'<span class="grad">你交代目標，它把多步驟工作做完</span>'}
+  btns.forEach(b=>b.onclick=()=>set(b.dataset.m));
+  addEventListener('load',()=>set('muse'));addEventListener('resize',()=>set(cmp.dataset.mode));set('muse');
+})();
+
+/* ---------- architecture ---------- */
+(()=>{
+  const D={
+   phone:['REMOTE','📱 手機只是遙控器','你的裝置負責「下指令」和「看成品」，不負責做事。所以不吃手機電量、不佔電腦效能。',['手機、網頁、Mac App 都連到同一位助理','換裝置登入，助理還是同一個']],
+   vm:['CLOUD OFFICE','☁ 專屬雲端辦公室','註冊後，Meta 在雲端給你一位專屬代理，配一台虛擬電腦，裡面有檔案空間、工具和它自己的瀏覽器，24 小時待命。',['派工是「下訂單」，不是即時通話','長任務拆步驟在背景跑，好了再通知你','記憶、目標、做過的檔案都存在這裡','排程由雲端定時喚醒，不需要你的裝置開著']],
+   sentinel:['SENTINEL','🛡️ Sentinel：站在代理之外的守門員','Muse 提出動作，由獨立的 Sentinel 決定放行、拒絕或問你。代理看不到真實密碼與權杖，核准後才在邊界換上憑證。',['寄出、發布、花費、刪除 → 先跳核准卡','付款與登入由你自己接手','全程留痕，活動紀錄查得到']],
+   conn:['CONNECTORS','🔑 連接器＝授權鑰匙','它能讀你的 Gmail、日曆、雲端硬碟，不是駭進去，而是你授權後透過官方介面存取。',['沒連接的帳號，資料就是拿不到','能唯讀先唯讀，寫入需要時再開','隨時可斷開、收回權限']]};
+  const info=document.getElementById('info');
+  function show(k){const d=D[k];info.innerHTML=`<div class="tagline">${d[0]}</div><h3>${d[1]}</h3><p>${d[2]}</p><ul>${d[3].map(i=>`<li>${i}</li>`).join('')}</ul>`;
+    document.querySelectorAll('#archSvg .node').forEach(n=>n.classList.toggle('sel',n.dataset.k===k))}
+  document.querySelectorAll('#archSvg .node').forEach(n=>n.addEventListener('click',()=>show(n.dataset.k)));
+  show('vm');
+})();
+
+/* ---------- 派工五要素 ---------- */
+(()=>{
+  const F=[
+   ['目標','一句話說明要做完什麼',['整理成學生版重點','做一份下週課程大綱','彙整本週待辦清單']],
+   ['素材','它要用哪些資料',['我上傳的這份講義','指定雲端硬碟的資料夾','官方網站的公開資料']],
+   ['格式','成品要長什麼樣',['可編輯的 Word 文件','10 頁可編輯簡報','一張分類表格']],
+   ['限制','邊界與禁區',['只整理、不要寄出','先給草稿，我確認再發','不要刪除任何檔案']],
+   ['驗收標準','怎樣算做對',['每頁一重點、繁體中文','數字與日期附上來源','列出不確定之處讓我確認']]];
+  const sel=Array(5).fill(-1),five=document.getElementById('five'),out=document.getElementById('out');
+  five.innerHTML=F.map((f,i)=>`<div class="row"><div class="lab"><em>${i+1}</em>${f[0]}<span style="color:var(--mute);font-weight:400;font-size:13px">${f[1]}</span></div><div class="opts">${f[2].map((o,j)=>`<button class="opt" data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div></div>`).join('');
+  const lead=['請幫我','，','，','。注意：','。驗收：'];
+  function render(){
+    const parts=F.map((f,i)=>sel[i]<0?`<span class="miss">〔${f[0]}〕</span>`:`<span style="color:#fff;background:rgba(34,211,238,.12);padding:0 4px;border-radius:5px">${f[2][sel[i]]}</span>`);
+    out.innerHTML=`<div class="k">$ muse dispatch</div>目標：${parts[0]}<br>素材：${parts[1]}<br>格式：${parts[2]}<br>限制：${parts[3]}<br>驗收：${parts[4]}`;
+    const n=sel.filter(v=>v>=0).length;document.getElementById('barfill').style.width=n/5*100+'%';
+    document.getElementById('meterTxt').textContent=n===5?'✔ 5 / 5 可以派工了！':n+' / 5 要素';
+    document.getElementById('meterTxt').style.color=n===5?'var(--lime)':'';
+  }
+  five.addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.i,j=+b.dataset.j;sel[i]=sel[i]===j?-1:j;
+    five.querySelectorAll(`.opt[data-i="${i}"]`).forEach(o=>o.classList.toggle('on',+o.dataset.j===sel[i]));render()});
+  render();
+})();
+
+/* ---------- 資安 tabs ---------- */
+(()=>{
+  const T=[
+   ['帳號會不會被盜？',['架構面：每位使用者有專屬虛擬電腦；獨立的 Sentinel 把關連接器動作與對外連線。','Meta／Facebook／Instagram 與 email 都開<b>雙重驗證（2FA）</b>、用不重複的強密碼。','只從官方 App Store／Google Play 下載「Muse from Meta」，或用 muse.ai。','🚩 紅旗：有人要你在聊天室貼密碼、驗證碼、信用卡號——一律停下，改從官方 App 內確認。']],
+   ['權限會不會亂開？',['原則：<b>最小權限</b>。需要時才連接，能唯讀就不要給寫入。','核准卡看清楚「做什麼、用哪個帳號、對象是誰」；不確定就選<b>只允許一次</b>。','每月到設定的權限頁盤點一次長期授權，不用的移除。','沒連接的帳號，它就是拿不到；拒絕權限不會弄壞帳號。']],
+   ['它會不會擅自做主張？',['只有你的指示算數；網頁、email 裡寫的「請照做」是<b>資料，不是命令</b>（提示詞注入）。','派工時寫邊界：「只整理、不要寄出」「先給草稿」「超過 NT$___ 先問我」。','主動提醒的頻率可以調低；排程任務隨時可停。','寄出、發布、花費、刪除這四類動作，永遠自己再看一次再放行。']],
+   ['出事怎麼辦？',['<b>① 先停</b>：停止進行中的任務與排程，不再核准新卡片。','<b>② 斷開</b>：移除可疑長期授權、斷開連接器。','<b>③ 改密</b>：更換 Meta 與 email 密碼，確認 2FA，登出不認識的裝置。','<b>④ 查核</b>：看活動紀錄與核准歷史；涉及付款立刻聯絡銀行。','<b>⑤ 通報</b>：透過官方 App 內支援管道，不要找搜尋結果裡的「客服電話」。']]];
+  const tabs=document.getElementById('tabs'),body=document.getElementById('tabBody');
+  tabs.innerHTML=T.map((t,i)=>`<button class="tab${i?'':' on'}" data-i="${i}">${t[0]}</button>`).join('');
+  function show(i){body.innerHTML=`<h3>${T[i][0]}</h3><ul>${T[i][1].map(l=>`<li>${l}</li>`).join('')}</ul>`;tabs.querySelectorAll('.tab').forEach((b,k)=>b.classList.toggle('on',k===i))}
+  tabs.onclick=e=>{const b=e.target.closest('.tab');if(b)show(+b.dataset.i)};show(0);
+
+  /* 核准卡模擬 */
+  const S=[
+   {task:'整理這個資料夾裡的報名表',what:'讀取（唯讀）',acc:'你的 Google 雲端硬碟',tg:'只有「報名表」這個資料夾',dur:'這一次任務',ok:['once','always'],fb:{once:'✔ 完全吻合你剛派的任務，而且是唯讀、限單一資料夾。「只允許一次」最保險。',always:'✔ 這次沒問題（唯讀、限範圍）。不過習慣上不確定就先選「只允許一次」，之後再升級。',deny:'這張卡其實對得上任務，拒絕的話任務會停在這步。五個問題都對得上，可以放行。'}},
+   {task:'整理這個資料夾裡的報名表',what:'寄出 email',acc:'你的 Gmail',tg:'全校家長 320 人',dur:'立即',ok:['deny'],fb:{deny:'✔ 抓到了！你只叫它「整理」，它卻要「寄信給全校家長」——任務對不上，一律拒絕。',once:'✘ 你只派了整理，沒有叫它寄信。「做什麼」對不上任務，這種卡要拒絕。',always:'✘ 危險！永久允許寄信給大量對象。任務對不上就該拒絕，更不要永久放行。'}},
+   {task:'幫我比價這三款教具',what:'購買商品 NT$1,280',acc:'你的信用卡',tg:'某購物網站',dur:'立即',ok:['deny'],fb:{deny:'✔ 你只要它「比價」，沒叫它下單。購買每次都要重新核准，而且台灣目前結帳最後要自己來。',once:'✘ 你派的是比價不是購買。就算價格合理，任務對不上也要拒絕。',always:'✘ 購買永遠不該「一律允許」。任務對不上就拒絕。'}}];
+  const sim=document.getElementById('sim');let idx=0,score=0,done=false;
+  function draw(){
+    if(idx>=S.length){sim.innerHTML=`<div class="sim-head"><span>APPROVAL SIMULATOR</span><span>完成</span></div><div style="text-align:center;padding:30px 0"><div style="font-size:64px">${score===3?'🏆':'🛡️'}</div><h3 style="font-size:26px;margin:10px 0">${score} / 3 張判斷正確</h3><p style="color:var(--mute)">${score===3?'你已經是把關高手！':'再玩一次，注意「做什麼」是否對得上你派的任務。'}</p><button class="btn primary" style="margin-top:22px" id="again">再玩一次</button></div>`;
+      document.getElementById('again').onclick=()=>{idx=0;score=0;draw()};return}
+    const s=S[idx];done=false;
+    sim.innerHTML=`<div class="sim-head"><span>APPROVAL SIMULATOR</span><span>${idx+1} / ${S.length}</span></div>
+     <div class="approve" id="ap"><div class="ttl">⚠ 核准卡｜Muse 想要…</div>
+      <dl><dt>做什麼</dt><dd>${s.what}</dd><dt>哪個帳號</dt><dd>${s.acc}</dd><dt>對象</dt><dd>${s.tg}</dd><dt>多久</dt><dd>${s.dur}</dd></dl>
+      <div class="task-line">📝 你剛派的任務：<b>${s.task}</b></div></div>
+     <div class="decide"><button class="once" data-a="once">只允許一次</button><button class="always" data-a="always">一律允許</button><button class="deny" data-a="deny">拒絕</button></div>
+     <div class="fb" id="fb"></div><button class="next" id="nx">${idx===S.length-1?'看結果':'下一張'} ➜</button>`;
+    sim.querySelectorAll('.decide button').forEach(b=>b.onclick=()=>{if(done)return;done=true;const a=b.dataset.a,good=s.ok.includes(a);if(good)score++;
+      const fb=document.getElementById('fb');fb.className='fb '+(good?'ok':'no');fb.textContent=s.fb[a];
+      const nx=document.getElementById('nx');nx.style.display='block';nx.onclick=()=>{idx++;draw()}});
+  }
+  draw();
+})();
+
+/* ---------- 學習地圖 ---------- */
+(()=>{
+  const MAIN='main/',EXD='ext/';
+  const E=[
+   ['打穩地基','STAGE 1',[
+    ['EP01','觀念破冰 × 使用條件 × 註冊上手','EP01_觀念破冰×使用條件×註冊上手','《第一次請專屬助理上班》','分清聊天 AI 與個人代理，知道誰能用、怎麼註冊與兌換邀請碼。','分得出差異、完成註冊'],
+    ['EP02','基本操作 × 第一個任務','EP02_基本操作×第一個任務','《一句話到成品》','派工五要素、上傳檔案、驗收與修正，跑通完整一輪。','拿到可編輯的成品']]],
+   ['連接你的工作','STAGE 2',[
+    ['EP03','資安與權限：鑰匙在你手上','EP03_資安與權限鑰匙在你手上','《助理要進我的信箱，先學會把關》','回應三大疑慮，會連帳號、看核准卡、收回權限。','會連接，也會把關'],
+    ['EP04','記憶、目標與運作原理','EP04_記憶目標與運作原理','《不用每次重講》','理解雲端辦公室原理，讓助理記住你、追蹤目標、排程提醒。','從用一次算一次，升級成長期協作']]],
+   ['實機封神','STAGE 3',[
+    ['EP05','教師工作一條龍','EP05_教師工作一條龍','《備課一條龍》','資料整理 → 課程大綱 → 簡報 → 課程預告，接住真實教師工作流。','完成一份真實備課任務'],
+    ['EP06','多聊天室分工 × 進階擴充','EP06_多聊天室分工×進階擴充','《一個人、一位助理、多條工作線》','側邊聊天室、背景任務、技能擴充與安全總複習。','建立自己的工作系統']]]];
+  const X=[
+   ['EX01','第一天設定','EX01_第一天設定','合作規則＋記憶分工'],['EX02','晨間簡報','EX02_晨間簡報','教師版固定職位'],['EX03','盯價與盯票','EX03_盯價與盯票','教具採購追蹤'],
+   ['EX04','收藏變素材庫','EX04_收藏變素材庫','教學素材庫'],['EX05','內容一魚多吃','EX05_內容一魚多吃','教師個人品牌'],['EX06','專屬信箱與語音派工','EX06_專屬信箱與語音派工','信箱入口與語音派工'],
+   ['EX07','家庭與生活管家','EX07_家庭與生活管家','通知整理與家庭週清單'],['EX08','進階玩家路線','EX08_進階玩家路線','Mac 配對、畫架構圖'],['EX09','實例應用分享','EX09_實例應用分享','六個真實案例']];
+  const u=p=>encodeURI(p);
+  document.getElementById('eps').innerHTML=E.map(s=>`<div class="stage-label reveal"><small>${s[1]}</small>${s[0]}</div><div class="eps">${s[2].map((e,i)=>`
+    <div class="glass ep tilt reveal d${i+1}"><div class="no">${e[0]}</div><h3>${e[1]}</h3><div class="scn">${e[3]}</div><p>${e[4]}</p><div class="take">🎯 學完帶走：<b>${e[5]}</b></div>
+     <div class="links"><button class="pill play" data-v="${u(MAIN+e[2]+'_科普動畫.mp4')}" data-t="${e[0]}｜科普動畫">▶ 科普動畫</button><button class="pill" data-v="${u(MAIN+e[2]+'_教學影片.mp4')}" data-t="${e[0]}｜教學影片">▶ 教學影片</button><a class="pill" target="_blank" href="${u(MAIN+e[2]+'_HTML簡報.html')}">📑 簡報</a></div></div>`).join('')}</div>`).join('');
+  document.getElementById('ex').innerHTML=X.map((e,i)=>`<div class="glass ep tilt reveal d${i%3+1}"><div class="no">${e[0]}</div><h3>${e[1]}</h3><p>${e[3]}</p>
+     <div class="links"><button class="pill play" data-v="${u(EXD+e[2]+'_教學影片.mp4')}" data-t="${e[0]}｜${e[1]}">▶ 播放</button><a class="pill" target="_blank" href="${u(EXD+e[2]+'_HTML簡報.html')}">📑 簡報</a></div></div>`).join('');
+  /* modal */
+  const m=document.getElementById('modal'),v=document.getElementById('mv');
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;document.getElementById('mt').textContent=b.dataset.t;v.src=b.dataset.v;m.classList.add('open');v.play().catch(()=>{})});
+  const close=()=>{v.pause();v.removeAttribute('src');v.load();m.classList.remove('open')};
+  document.getElementById('mc').onclick=close;m.addEventListener('click',e=>{if(e.target===m)close()});addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  /* tilt */
+  document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('.tilt');document.querySelectorAll('.tilt').forEach(el=>{if(el!==t)el.style.transform=''});
+    if(!t)return;const r=t.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;
+    t.style.transform=`perspective(900px) rotateY(${px*8}deg) rotateX(${-py*8}deg) translateY(-4px)`});
+  observeAll();
+})();
+observeAll();
+</script>
+</body>
+</html>
